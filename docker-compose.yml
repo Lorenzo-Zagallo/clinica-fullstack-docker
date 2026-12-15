@@ -21,7 +21,7 @@ services:
     # Serviço 2: API Backend (.NET 10)
     backend:
         build:
-            context: .
+            context: ./clinica-backend
             dockerfile: Dockerfile
         container_name: clinic-api
         depends_on:
@@ -42,7 +42,7 @@ services:
     # Serviço 3: Frontend (Angular + Nginx)
     frontend:
         build:
-            context: ../clinica-frontend
+            context: ./clinica-frontend
             dockerfile: Dockerfile
         container_name: clinic-web
         depends_on:

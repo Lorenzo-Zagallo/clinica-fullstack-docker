@@ -1,77 +1,134 @@
-# 🏥 Clínica Dashboard - Ecossistema Full Stack & DevOps
+# 🏥 Clinic Management System — Full-Stack .NET 10 & Angular 21
 
+[![CI Pipeline](https://github.com/Lorenzo-Zagallo/clinica-fullstack-docker/actions/workflows/ci.yml/badge.svg)](https://github.com/Lorenzo-Zagallo/clinica-fullstack-docker/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![Angular](https://img.shields.io/badge/Angular-21.0-DD0031?style=flat-square&logo=angular)](https://angular.io/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker)](https://www.docker.com/)
 [![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?style=flat-square&logo=microsoft-sql-server)](https://www.microsoft.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker)](https://www.docker.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
-Um sistema completo de gestão clínica (Micro SaaS) desenvolvido de ponta a ponta. O projeto demonstra a integração de uma API RESTful robusta em **.NET 10 (Clean Architecture)** com uma interface moderna em **Angular 21**, tudo orquestrado e conteinerizado via **Docker**.
-
-## 🚀 Arquitetura e Tecnologias
-
-O sistema foi desenhado para ser escalável, testável e de fácil provisionamento.
-
-**Backend (.NET 10 LTS)**
-- **Clean Architecture & SOLID:** Separação clara entre Domain, Application, Infrastructure e API.
-- **Entity Framework Core (Code-First):** Relacionamentos complexos (1:N entre Pacientes e Consultas) com configurações modulares (`IEntityTypeConfiguration`).
-- **Autenticação JWT:** Proteção de endpoints e controle de acesso seguro.
-- **Resiliência:** Implementação de *Retry Pattern* para garantir a sincronia de inicialização com o banco de dados em ambientes Docker.
-
-**Frontend (Angular 21)**
-- **Standalone Components:** Arquitetura moderna e leve, sem a dependência de `NgModules`.
-- **Tailwind CSS:** Estilização utilitária para uma interface limpa, responsiva e profissional.
-- **Reatividade (RxJS):** Atualização instantânea de gráficos e tabelas após interações do usuário.
-- **Chart.js (ng2-charts):** Dashboards financeiros gerados em tempo real.
-
-**Infraestrutura (DevOps)**
-- **Docker Compose:** Orquestração completa com um único comando.
-- **Nginx:** Servidor web reverso para o Frontend.
-- **SQL Server 2022:** Banco de dados relacional com volumes persistentes.
+A production-grade clinical management platform engineered with **.NET 10 (Clean Architecture & DDD principles)**, **Angular 21 (Standalone Components)**, **SQL Server 2022**, and **Docker Compose**.
 
 ---
 
-## 📊 Funcionalidades em Destaque
+## 🏗️ System Architecture
 
-- **Dashboard Financeiro Reativo:** Indicadores de Faturamento Total e Ticket Médio calculados via LINQ no banco de dados e refletidos instantaneamente nos gráficos do Angular a cada novo agendamento.
-- **Gestão de Agendamentos:** Relacionamento estruturado entre Pacientes e Consultas, com formulários tipados e validados.
-- **Ambiente Isolado:** Zero dor de cabeça com configuração de ambiente. Se você tem o Docker instalado, você roda o projeto.
+The solution enforces strict separation of concerns across layers, ensuring domain rules remain isolated from infrastructure and delivery mechanisms.
+
+```mermaid
+flowchart LR
+    subgraph Client ["Frontend Container (Nginx + Angular 21)"]
+        UI[Standalone Components & Tailwind]
+        Guards[Functional AuthGuards]
+        Interceptors[JWT & Error Interceptors]
+        UI --> Guards --> Interceptors
+    end
+
+    subgraph API ["Backend Container (.NET 10 Web API)"]
+        Controllers[REST Controllers + ProblemDetails]
+        Filters[FluentValidation Filters]
+        App[Application Services]
+        Domain[Rich Domain Entities]
+        Infra[EF Core + BCrypt + JWT]
+
+        Controllers --> Filters --> App --> Domain
+        App --> Infra
+    end
+
+    subgraph DB ["Database Container"]
+        SQL[(SQL Server 2022)]
+    end
+
+    Interceptors -- "HTTP / JSON (Bearer JWT)" --> Controllers
+    Infra -- "TCP / EF Core Migrations" --> SQL
+
+```
 
 ---
 
-## ⚙️ Como Executar (Ambiente Docker)
+## 🧠 Architectural Decisions & Trade-offs
 
-Esqueça a necessidade de instalar SDKs ou configurar bancos de dados locais. A infraestrutura está 100% conteinerizada.
+| Decision | Choice | Rationale & Trade-off |
+| --- | --- | --- |
+| **Architecture Style** | **Modular Monolith (Clean Architecture)** | Avoids premature distributed systems overhead (network latency, eventual consistency) while keeping Domain, Application, Infrastructure, and API strictly decoupled for future extraction. |
+| **Domain Modeling** | **Rich Domain Model** | Encapsulated entity state (`private set`) with invariant checks inside constructors and domain methods, preventing anemic models and scattered validation logic. |
+| **Error Handling** | **Global `IExceptionHandler` + RFC 7807** | Standardizes all API errors into `ProblemDetails` JSON responses without leaking internal stack traces. |
+| **Database Startup** | **Docker Healthchecks (`service_healthy`)** | Replaces brittle `Thread.Sleep` retry loops with native SQL Server readiness probes (`sqlcmd`), ensuring deterministic container orchestration. |
+| **Integration Testing** | **Testcontainers (SQL Server)** | Spins up an ephemeral SQL Server container during test runs instead of using EF Core In-Memory providers, guaranteeing 100% SQL dialect and constraint parity. |
+| **Container Security** | **Non-Root Runtime (`USER $APP_UID`)** | Minimizes container breakout attack surface in production by running the .NET runtime under an unprivileged user. |
+| **Frontend Styling** | **Tailwind CSS (Utility-First)** | Eliminates CSS bundle bloat and cascade conflicts compared to traditional SCSS architectures, accelerating UI delivery. |
 
-### Pré-requisitos
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) rodando na sua máquina.
+---
 
-### Passo a Passo
+## 🚀 Getting Started
 
-1. Clone o repositório:
+### Prerequisites
 
+* [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Linux containers enabled)
+
+### Running with One Command
+
+1. **Clone the repository:**
 ```bash
-git clone https://github.com/Lorenzo-Zagallo/clinica-fullstack-docker
+git clone [https://github.com/Lorenzo-Zagallo/clinica-fullstack-docker.git](https://github.com/Lorenzo-Zagallo/clinica-fullstack-docker.git)
 cd clinica-fullstack-docker
+
 ```
 
-2. Suba a infraestrutura completa:
+
+2. **Configure environment variables:**
+Copy the example template and set your local secrets (ensure `JWT_SECRET` is at least 32 characters long and `DB_PASSWORD` meets SQL Server complexity rules):
 ```bash
-docker-compose up --build
+cp .env.example .env
+
 ```
 
 
-3. Acesse os serviços:
-* **Interface Web (Angular):** [http://localhost:4200](https://www.google.com/search?q=http://localhost:4200)
-* **Documentação da API (Swagger):** [http://localhost:5137/swagger](https://www.google.com/search?q=http://localhost:5137/swagger)
-* **Banco de Dados (via DBeaver/SSMS):** `localhost:1434` (Usuário: `sa` / Senha: `Kaxoxa_123!`)
+3. **Build and start the stack:**
+```bash
+docker-compose up -d --build
+
+```
 
 
 
-> **Nota:** Na primeira execução, o script criará o banco de dados e aplicará as *migrations* automaticamente.
+### Service Endpoints & Default Credentials
+
+* **Web Application (Angular):** `http://localhost:4200`
+* **API Documentation (Swagger):** `http://localhost:5137/swagger`
+* **API Health Check:** `http://localhost:5137/health`
+* **Default Admin Login (Seeded via EF Core):**
+* **Username:** `admin`
+* **Password:** `admin`
+
+
 
 ---
 
-## 👨‍💻 Desenvolvedor
+## 🧪 Running Automated Tests
 
-**Lorenzo Zagallo**
-Desenvolvedor Full Stack apaixonado por resolver problemas complexos através de código limpo e arquiteturas modernas.
+The backend test suite includes isolated unit tests (**xUnit**, **Moq**, **FluentAssertions**) and end-to-end integration tests (**WebApplicationFactory** + **Testcontainers**).
+
+> **Note:** Docker must be running to execute the integration test suite.
+
+```bash
+cd clinica-backend
+dotnet test ClinicaModerno.sln --configuration Release
+
+```
+
+---
+
+## 📸 Screenshots
+
+> *Tip: Replace the placeholders below with actual screenshots of your running application (`/docs/screenshots/...`).*
+
+| Login Screen | Executive Dashboard & Scheduling |
+| --- | --- |
+| ![Login Screen](docs/screenshots/login.png) | ![Executive Dashboard & Scheduling](docs/screenshots/dashboard.png) |
+
+---
+
+## 👨‍💻 Author
+
+**Lorenzo Zagallo** — .NET & Full-Stack Software Engineer
